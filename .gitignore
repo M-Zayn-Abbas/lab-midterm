@@ -14,6 +14,7 @@ viva-points.md
 # Selenium failure screenshots and cleaned report copies (raw screenshots/ are committed)
 *.png
 !screenshots/*.png
+!screenshots/final/*.png
 docs/
 
 # Python
@@ -21,3 +22,8 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+
+# Test outputs
+tests/selenium-report.html
+selenium-report.html
+.pytest_cache/

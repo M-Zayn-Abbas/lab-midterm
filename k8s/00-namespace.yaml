@@ -1,0 +1,7 @@
+# A namespace keeps all the app's objects together and separate from other workloads.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: task-tracker
+  labels:
+    app.kubernetes.io/part-of: task-tracker

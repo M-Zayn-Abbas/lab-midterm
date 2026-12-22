@@ -1,0 +1,78 @@
+# ---------------- Database tier: PostgreSQL ----------------
+# PersistentVolumeClaim = request for 1 GiB of storage that outlives the pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: task-tracker
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: task-tracker
+  labels: { app: db, tier: database }
+spec:
+  replicas: 1                 # one DB pod: a database is not scaled by simply adding copies
+  strategy:
+    type: Recreate            # stop the old pod before starting a new one (the volume is ReadWriteOnce)
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db, tier: database }
+    spec:
+      containers:
+        - name: postgres
+          image: mzaynabbas/task-db:1.0          # our image from Docker Hub
+          imagePullPolicy: Always                # always pull it from the registry
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD } }
+            - name: PGDATA                       # sub-folder, so Postgres gets an empty directory
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:                        # only send traffic when Postgres accepts connections
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:                         # restart the container if Postgres hangs
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+# ClusterIP = reachable only inside the cluster, at the DNS name "db"
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: task-tracker
+  labels: { app: db }
+spec:
+  type: ClusterIP
+  selector: { app: db }
+  ports:
+    - port: 5432
+      targetPort: 5432

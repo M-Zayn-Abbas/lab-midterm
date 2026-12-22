@@ -1,0 +1,55 @@
+# ---------------- Backend tier: Flask REST API ----------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: task-tracker
+  labels: { app: backend, tier: api }
+spec:
+  replicas: 2                 # two copies; the Service load-balances between them
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend, tier: api }
+    spec:
+      containers:
+        - name: backend
+          image: mzaynabbas/task-backend:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef: { name: app-config }   # DB_HOST, DB_PORT, APP_VERSION
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD } }
+          readinessProbe:                          # ready = API answers AND the DB is reachable
+            httpGet: { path: /api/health, port: 5000 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            initialDelaySeconds: 60                # gives init_db() time to wait for the database
+            periodSeconds: 15
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: task-tracker
+  labels: { app: backend }
+spec:
+  type: ClusterIP             # private: only the frontend (nginx) calls it
+  selector: { app: backend }
+  ports:
+    - port: 5000
+      targetPort: 5000

@@ -1,0 +1,11 @@
+# Non-secret settings shared by the pods (injected as environment variables).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: task-tracker
+data:
+  DB_HOST: "db"                          # = name of the database Service (cluster DNS)
+  DB_PORT: "5432"
+  APP_VERSION: "2.0"
+  BACKEND_URL: "http://backend:5000"     # = name of the backend Service; nginx proxies /api here

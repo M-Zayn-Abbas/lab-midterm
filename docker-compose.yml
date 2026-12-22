@@ -1,0 +1,59 @@
+# Student Task Tracker - 3-tier app: frontend (nginx) -> backend (Flask API) -> db (PostgreSQL)
+# Start:  docker compose up -d --build        Stop:  docker compose down
+# Values like ${POSTGRES_PASSWORD} are read from the .env file next to this file.
+
+services:
+  frontend:
+    build: ./frontend
+    image: mzaynabbas/task-frontend:1.0
+    container_name: task-frontend
+    ports:
+      - "8080:80"                 # laptop port 8080 -> nginx port 80 (the only public port)
+    environment:
+      BACKEND_URL: http://backend:5000
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: mzaynabbas/task-backend:1.0
+    container_name: task-backend
+    environment:
+      DB_HOST: db                 # service name = hostname on the app-net network
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy   # wait until Postgres accepts connections
+    networks:
+      - app-net
+    restart: unless-stopped
+    # no "ports:" - the API is only reachable through the frontend's /api proxy
+
+  db:
+    build: ./db
+    image: mzaynabbas/task-db:1.0
+    container_name: task-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - task-db-data:/var/lib/postgresql/data   # named volume = data survives container removal
+    networks:
+      - app-net
+    restart: unless-stopped
+    # no "ports:" - the database is only reachable from inside app-net
+
+volumes:
+  task-db-data:
+
+networks:
+  app-net:
+    driver: bridge

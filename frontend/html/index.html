@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Task Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="top">
+      <div>
+        <h1 id="app-title">Student Task Tracker</h1>
+        <p class="subtitle">Plan your study tasks, deadlines and exams</p>
+      </div>
+      <span id="api-status" class="status checking">Checking API…</span>
+    </header>
+
+    <!-- Summary cards: filled from GET /api/stats -->
+    <section id="stats" class="stats" aria-label="Task summary">
+      <div class="stat"><span id="stat-total">0</span><small>Total</small></div>
+      <div class="stat"><span id="stat-active">0</span><small>Active</small></div>
+      <div class="stat"><span id="stat-done">0</span><small>Completed</small></div>
+      <div class="stat overdue"><span id="stat-overdue">0</span><small>Overdue</small></div>
+    </section>
+
+    <!-- New task form: sends POST /api/tasks -->
+    <form id="task-form" class="card" autocomplete="off">
+      <input id="task-title" name="title" placeholder="What do you need to do?" required maxlength="200">
+      <div class="row">
+        <select id="task-priority" name="priority" aria-label="Priority">
+          <option>Low</option>
+          <option selected>Medium</option>
+          <option>High</option>
+        </select>
+        <select id="task-category" name="category" aria-label="Category">
+          <option>Study</option>
+          <option>Assignment</option>
+          <option>Exam</option>
+          <option>Project</option>
+          <option>Personal</option>
+        </select>
+        <input id="task-due" name="due_date" type="date" aria-label="Due date">
+        <button id="add-task-btn" type="submit">Add Task</button>
+      </div>
+      <p id="form-error" class="form-error" role="alert"></p>
+    </form>
+
+    <!-- Filters: change the query string of GET /api/tasks -->
+    <nav class="toolbar" aria-label="Filters">
+      <div class="tabs" id="status-tabs">
+        <button type="button" class="tab active" data-status="all" id="filter-all">All</button>
+        <button type="button" class="tab" data-status="active" id="filter-active">Active</button>
+        <button type="button" class="tab" data-status="done" id="filter-done">Completed</button>
+      </div>
+      <select id="filter-category" aria-label="Filter by category">
+        <option value="">All categories</option>
+        <option>Study</option>
+        <option>Assignment</option>
+        <option>Exam</option>
+        <option>Project</option>
+        <option>Personal</option>
+      </select>
+      <input id="search-input" type="search" placeholder="Search tasks…" aria-label="Search tasks">
+    </nav>
+
+    <p id="task-count" class="muted">Loading…</p>
+    <ul id="task-list"></ul>
+
+    <footer class="muted">
+      Frontend: <code id="frontend-name">…</code> ·
+      Backend: <code id="server-name">…</code> ·
+      API v<span id="api-version">…</span>
+    </footer>
+  </main>
+
+  <!-- Template for one task row (cloned by app.js) -->
+  <template id="task-template">
+    <li class="task">
+      <button class="toggle-btn" type="button" title="Mark done / undo"></button>
+      <div class="task-body">
+        <span class="task-title"></span>
+        <input class="edit-input" maxlength="200" hidden>
+        <div class="meta">
+          <span class="badge priority"></span>
+          <span class="badge category"></span>
+          <span class="due"></span>
+        </div>
+      </div>
+      <button class="edit-btn" type="button">Edit</button>
+      <button class="save-btn" type="button" hidden>Save</button>
+      <button class="delete-btn" type="button">Delete</button>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
